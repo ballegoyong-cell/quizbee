@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Team Quiz - D1 Mini</title>
+
+<style>
+*{box-sizing:border-box}
+
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    font-family:Arial,sans-serif;
+    background:#101010;
+    color:white
+}
+
+.game{
+    width:100%;
+    height:100vh;
+    padding:12px;
+    display:flex;
+    flex-direction:column
+}
+
+.top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px
+}
+
+.title{
+    font-size:25px;
+    font-weight:bold
+}
+
+.status{
+    padding:7px 14px;
+    border-radius:20px;
+    background:#555;
+    font-size:13px
+}
+
+.status.connected{
+    background:#159447
+}
+
+.scores{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+    transition:.3s
+}
+
+.team{
+    flex:1;
+    max-width:50%;
+    text-align:center;
+    padding:15px;
+    border-radius:16px;
+    background:#202020;
+    border:4px solid;
+    min-height:120px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    transition:all .4s ease,opacity .3s ease
+}
+
+.team1{
+    border-color:#3498db;
+    box-shadow:0 0 15px rgba(52,152,219,.45)
+}
+
+.team2{
+    border-color:#e74c3c;
+    box-shadow:0 0 15px rgba(231,76,60,.45)
+}
+
+.team.buzzer-winner{
+    flex:0 0 70%;
+    max-width:70%;
+    min-height:170px;
+    animation:winnerGlow .7s infinite
+}
+
+.team.hidden-team{
+    flex:0 0 0%;
+    max-width:0;
+    width:0;
+    padding:0;
+    margin:0;
+    opacity:0;
+    transform:scale(0);
+    overflow:hidden;
+    border-width:0
+}
+
+@keyframes winnerGlow{
+    0%,100%{
+        box-shadow:
+            0 0 5px transparent,
+            0 0 10px transparent
+    }
+
+    50%{
+        border-color:white;
+        box-shadow:
+            0 0 15px currentColor,
+            0 0 35px currentColor,
+            0 0 60px currentColor
+    }
+}
+
+.team-name{
+    font-size:30px;
+    font-weight:bold
+}
+
+.team-score{
+    font-size:65px;
+    font-weight:bold;
+    line-height:1;
+    margin:5px 0
+}
+
+.buzz{
+    min-height:25px;
+    font-size:18px;
+    font-weight:bold
+}
+
+.question-box{
+    flex:1;
+    width:100%;
+    max-width:950px;
+    margin:auto;
+    background:white;
+    color:#111;
+    border-radius:15px;
+    padding:20px;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    justify-content:center
+}
+
+.progress{
+    color:#666;
+    font-size:15px;
+    margin-bottom:12px
+}
+
+.question{
+    font-size:28px;
+    font-weight:bold;
+    margin-bottom:22px
+}
+
+.choices{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px
+}
+
+.choice{
+    width:100%;
+    padding:16px;
+    border:0;
+    border-radius:10px;
+    background:#e5e5e5;
+    font-size:18px;
+    cursor:pointer;
+    text-align:left
+}
+
+.choice:disabled{
+    cursor:not-allowed
+}
+
+.correct{
+    background:#20a35a!important;
+    color:white!important
+}
+
+.wrong{
+    background:#e74c3c!important;
+    color:white!important
+}
+
+.message{
+    min-height:30px;
+    margin-top:15px;
+    font-size:19px;
+    font-weight:bold
+}
+
+.bottom{
+    height:55px;
+    display:flex;
+    justify-content:center;
+    align-items:center
+}
+
+.control-btn{
+    border:0;
+    border-radius:8px;
+    padding:9px 18px;
+    font-size:14px;
+    cursor:pointer
+}
+
+.connect{
+    background:#3498db;
+    color:white
+}
+
+.second-screen{
+    background:#8e44ad;
+    color:white;
+    margin-left:8px
+}
+
+#timer{
+    display:none;
+    margin:8px auto;
+    padding:8px 18px;
+    width:max-content;
+    min-width:90px;
+    border:3px solid #f1c40f;
+    border-radius:12px;
+    font-size:30px;
+    font-weight:bold;
+    background:#151515;
+    color:#f1c40f
+}
+
+@media(max-width:600px){
+    .title{
+        font-size:18px
+    }
+
+    .question{
+        font-size:22px
+    }
+
+    .choices{
+        grid-template-columns:1fr
+    }
+
+    .team-score{
+        font-size:50px
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<div class="top">
+    <div class="title">🏆 TEAM QUIZ</div>
+    <div id="connectionStatus" class="status">
+        D1 Mini: Disconnected
+    </div>
+</div>
+
+<div class="scores">
+
+    <div id="team1Box" class="team team1">
+        <div class="team-name">🔵 TEAM 1</div>
+        <div id="score1" class="team-score">0</div>
+        <div id="buzz1" class="buzz">Ready</div>
+    </div>
+
+    <div id="team2Box" class="team team2">
+        <div class="team-name">🔴 TEAM 2</div>
+        <div id="score2" class="team-score">0</div>
+        <div id="buzz2" class="buzz">Ready</div>
+    </div>
+
+</div>
+
+<div class="question-box">
+
+    <div id="progress" class="progress">
+        Question 1
+    </div>
+
+    <div id="question" class="question"></div>
+
+    <div id="timer">10</div>
+
+    <div id="choices" class="choices"></div>
+
+    <div id="message" class="message">
+        Waiting for a team to buzz...
+    </div>
+
+</div>
+
+<div class="bottom">
+
+    <button id="connectBtn" class="control-btn connect">
+        🔌 CONNECT D1 MINI
+    </button>
+
+    <button id="secondScreenBtn" class="control-btn second-screen">
+        🖥️ SECOND SCREEN
+    </button>
+
+</div>
+
+</div>
+
+<script>
+
+/* =========================================================
+   AUDIO
+========================================================= */
+
+const bgm=new Audio("audio/bgm.mp3");
+
+const bgm1=new Audio("audio/bgm1.mp3");
+
+/* RANDOM CORRECT ANSWER MUSIC */
+const bgm1Variants=[
+    new Audio("audio/bgm1-1.mp3"),
+    new Audio("audio/bgm1-2.mp3"),
+    new Audio("audio/bgm1-3.mp3"),
+    new Audio("audio/bgm1-4.mp3")
+];
+
+const bgm2=new Audio("audio/bgm2.mp3");
+const bgm3=new Audio("audio/bgm3.mp3");
+
+const correctSound=new Audio("audio/Fact.mp3");
+const wrongSound=new Audio("audio/mali.mp3");
+const timerSound=new Audio("audio/timer.mp3");
+
+bgm.loop=true;
+bgm1.loop=true;
+bgm2.loop=true;
+bgm3.loop=false;
+
+bgm.volume=.5;
+bgm1.volume=.3;
+bgm2.volume=.5;
+bgm3.volume=.2;
+timerSound.volume=.5;
+
+bgm1Variants.forEach(audio=>{
+    audio.loop=false;
+    audio.volume=.5;
+});
+
+let musicStarted=false;
+
+async function playAudio(audio){
+    try{
+        await audio.play();
+        return true;
+    }catch(error){
+        console.log("Audio blocked:",error);
+        return false;
+    }
+}
+
+function stopAudio(audio){
+    audio.pause();
+    audio.currentTime=0;
+}
+
+async function startInitialBGM(){
+    if(musicStarted)return;
+
+    musicStarted=true;
+
+    await playAudio(bgm);
+}
+
+async function startQuizBGM(){
+
+    stopAudio(bgm);
+    stopAudio(bgm1);
+    stopAudio(bgm2);
+    stopAudio(bgm3);
+
+    bgm1Variants.forEach(audio=>{
+        stopAudio(audio);
+    });
+
+    await playAudio(bgm2);
+}
+
+/* =========================================================
+   RANDOM BGM1-1 TO BGM1-4 WHEN CORRECT
+========================================================= */
+
+async function playCorrectBGM(){
+
+    stopAudio(bgm2);
+    stopAudio(bgm);
+    stopAudio(bgm3);
+    stopAudio(bgm1);
+
+    /* stop previous correct-answer music */
+    bgm1Variants.forEach(audio=>{
+        stopAudio(audio);
+    });
+
+    /* random 0-3 */
+    const randomIndex=Math.floor(
+        Math.random()*bgm1Variants.length
+    );
+
+    const selectedBGM=bgm1Variants[randomIndex];
+
+    console.log(
+        "Correct answer music:",
+        "bgm1-"+(randomIndex+1)+".mp3"
+    );
+
+    selectedBGM.currentTime=0;
+
+    await playAudio(selectedBGM);
+}
+
+document.addEventListener(
+    "click",
+    startInitialBGM,
+    {once:true}
+);
+
+
+/* =========================================================
+   QUESTION BANK
+========================================================= */
+
+const questionBank=[
+
+{
+question:"Which planet is known as the Red Planet?",
+choices:["Earth","Mars","Jupiter","Venus"],
+answer:1
+},
+
+{
+question:"What gas do humans need to breathe?",
+choices:["Carbon dioxide","Oxygen","Hydrogen","Helium"],
+answer:1
+},
+
+{
+question:"What is H₂O commonly called?",
+choices:["Salt","Water","Oxygen","Sugar"],
+answer:1
+},
+
+{
+question:"How many legs does a spider have?",
+choices:["6","8","10","12"],
+answer:1
+},
+
+{
+question:"Which organ pumps blood throughout the body?",
+choices:["Brain","Heart","Lungs","Stomach"],
+answer:1
+},
+
+{
+question:"What force pulls objects toward Earth?",
+choices:["Friction","Gravity","Magnetism","Electricity"],
+answer:1
+},
+
+{
+question:"How many planets are in our Solar System?",
+choices:["7","8","9","10"],
+answer:1
+},
+
+{
+question:"Which part of a plant absorbs water from the soil?",
+choices:["Flower","Leaf","Root","Fruit"],
+answer:2
+},
+
+{
+question:"What is the largest organ of the human body?",
+choices:["Heart","Brain","Skin","Liver"],
+answer:2
+},
+
+{
+question:"Which star is closest to Earth?",
+choices:["Moon","Sun","Sirius","Polaris"],
+answer:1
+},
+
+{
+question:"What is 15% of 200?",
+choices:["20","25","30","35"],
+answer:2
+},
+
+{
+question:"What is the square root of 144?",
+choices:["10","11","12","14"],
+answer:2
+},
+
+{
+question:"If x + 15 = 32, what is x?",
+choices:["15","17","18","20"],
+answer:1
+},
+
+{
+question:"What is 3/4 expressed as a decimal?",
+choices:["0.25","0.50","0.75","0.80"],
+answer:2
+},
+
+{
+question:"A rectangle is 12 cm long and 5 cm wide. What is its area?",
+choices:["17 cm²","34 cm²","60 cm²","120 cm²"],
+answer:2
+},
+
+{
+question:"Which sentence uses correct subject-verb agreement?",
+choices:[
+"The boys plays outside.",
+"The boys play outside.",
+"The boys playing outside.",
+"The boys is playing outside."
+],
+answer:1
+},
+
+{
+question:"What is the synonym of 'rapid'?",
+choices:["Slow","Fast","Weak","Quiet"],
+answer:1
+},
+
+{
+question:"Which word is an adverb?",
+choices:["Beautiful","Quickly","Teacher","Strong"],
+answer:1
+},
+
+{
+question:"What is the past participle of 'write'?",
+choices:["Wrote","Writing","Written","Writes"],
+answer:2
+},
+
+{
+question:"Which sentence is in the future tense?",
+choices:[
+"She studies every day.",
+"She studied yesterday.",
+"She will study tomorrow.",
+"She is studying now."
+],
+answer:2
+},
+
+{
+question:"Ano ang kasingkahulugan ng salitang 'marikit'?",
+choices:["Marumi","Maganda","Maliit","Mabagal"],
+answer:1
+},
+
+{
+question:"Ano ang kasalungat ng salitang 'matapat'?",
+choices:["Mabait","Masipag","Taksil","Matalino"],
+answer:2
+},
+
+{
+question:"Alin sa mga sumusunod ang pang-abay?",
+choices:["Mabilis","Bahay","Tumakbo","Maganda"],
+answer:0
+},
+
+{
+question:"Ano ang tawag sa salitang magkasalungat ang kahulugan?",
+choices:["Sinonimo","Antonimo","Pangngalan","Pandiwa"],
+answer:1
+},
+
+{
+question:"Alin ang pangungusap na patanong?",
+choices:[
+"Masaya ang mga bata.",
+"Maganda ang panahon.",
+"Saan ka pupunta?",
+"Maaga siyang umalis."
+],
+answer:2
+},
+
+{
+question:"Who was the first president of the Philippine Commonwealth?",
+choices:[
+"Emilio Aguinaldo",
+"Manuel L. Quezon",
+"Jose P. Laurel",
+"Sergio Osmeña"
+],
+answer:1
+},
+
+{
+question:"In what year did the Philippines declare independence from Spain?",
+choices:["1896","1898","1901","1946"],
+answer:1
+},
+
+{
+question:"Who wrote Noli Me Tangere?",
+choices:[
+"Andres Bonifacio",
+"Emilio Aguinaldo",
+"Jose Rizal",
+"Apolinario Mabini"
+],
+answer:2
+},
+
+{
+question:"What is the supreme law of the Philippines?",
+choices:[
+"Civil Code",
+"Constitution",
+"Labor Code",
+"Family Code"
+],
+answer:1
+},
+
+{
+question:"Which branch of government interprets laws?",
+choices:[
+"Executive",
+"Legislative",
+"Judicial",
+"Local"
+],
+answer:2
+},
+
+{
+question:"Which is the longest river in the Philippines?",
+choices:[
+"Pasig River",
+"Cagayan River",
+"Agusan River",
+"Pampanga River"
+],
+answer:1
+},
+
+{
+question:"Which country currently has the largest population?",
+choices:[
+"India",
+"United States",
+"Brazil",
+"Russia"
+],
+answer:0
+},
+
+{
+question:"Which line divides Earth into Northern and Southern Hemispheres?",
+choices:[
+"Prime Meridian",
+"Equator",
+"Tropic of Cancer",
+"International Date Line"
+],
+answer:1
+},
+
+{
+question:"What is the imaginary line at 0° longitude?",
+choices:[
+"Equator",
+"Prime Meridian",
+"Tropic of Capricorn",
+"Arctic Circle"
+],
+answer:1
+},
+
+{
+question:"Which continent has the Sahara Desert?",
+choices:[
+"Asia",
+"Africa",
+"Australia",
+"South America"
+],
+answer:1
+},
+
+{
+question:"What does RAM stand for?",
+choices:[
+"Random Access Memory",
+"Read Access Machine",
+"Rapid Application Memory",
+"Random Application Module"
+],
+answer:0
+},
+
+{
+question:"Which language is mainly used to structure web pages?",
+choices:["HTML","Python","SQL","C++"],
+answer:0
+},
+
+{
+question:"Which language is commonly used to add interactivity to web pages?",
+choices:["HTML","CSS","JavaScript","XML"],
+answer:2
+},
+
+{
+question:"What does URL stand for?",
+choices:[
+"Universal Resource Locator",
+"Uniform Resource Locator",
+"United Resource Link",
+"Universal Reference Link"
+],
+answer:1
+},
+
+{
+question:"Which device forwards data between different computer networks?",
+choices:[
+"Keyboard",
+"Router",
+"Monitor",
+"Printer"
+],
+answer:1
+},
+
+{
+question:"Which blood cells help fight infections?",
+choices:[
+"Red blood cells",
+"White blood cells",
+"Platelets",
+"Plasma"
+],
+answer:1
+},
+
+{
+question:"Which nutrient is the body's main source of energy?",
+choices:[
+"Carbohydrates",
+"Vitamins",
+"Minerals",
+"Water"
+],
+answer:0
+},
+
+{
+question:"Which organ filters waste from the blood?",
+choices:[
+"Heart",
+"Kidneys",
+"Lungs",
+"Stomach"
+],
+answer:1
+},
+
+{
+question:"Why is fiber important in our diet?",
+choices:[
+"It helps digestion",
+"It replaces water",
+"It builds bones directly",
+"It increases body temperature"
+],
+answer:0
+},
+
+{
+question:"Which mineral is important for strong bones and teeth?",
+choices:[
+"Iron",
+"Calcium",
+"Sodium",
+"Potassium"
+],
+answer:1
+},
+
+{
+question:"Who painted the Mona Lisa?",
+choices:[
+"Vincent van Gogh",
+"Leonardo da Vinci",
+"Pablo Picasso",
+"Michelangelo"
+],
+answer:1
+},
+
+{
+question:"How many players are on the court for one basketball team?",
+choices:["4","5","6","7"],
+answer:1
+},
+
+{
+question:"Which instrument has black and white keys?",
+choices:["Guitar","Piano","Violin","Trumpet"],
+answer:1
+},
+
+{
+question:"How many continents are there?",
+choices:["5","6","7","8"],
+answer:2
+},
+
+{
+question:"Which planet is famous for its ring system?",
+choices:["Mars","Venus","Saturn","Mercury"],
+answer:2
+},
+
+{
+question:"Which gas do plants absorb during photosynthesis?",
+choices:[
+"Oxygen",
+"Nitrogen",
+"Carbon dioxide",
+"Hydrogen"
+],
+answer:2
+}
+
+];
+
+
+/* =========================================================
+   RANDOMIZE ALL QUESTIONS
+========================================================= */
+
+let questions=[];
+
+function createRandomQuiz(){
+
+    let copy=[...questionBank];
+
+    for(let i=copy.length-1;i>0;i--){
+
+        const j=Math.floor(Math.random()*(i+1));
+
+        [copy[i],copy[j]]=[
+            copy[j],
+            copy[i]
+        ];
+    }
+
+    questions=copy;
+}
+
+
+/* =========================================================
+   GAME VARIABLES
+========================================================= */
+
+let currentQuestion=0;
+
+let scoreTeam1=0;
+let scoreTeam2=0;
+
+/*
+0 = waiting
+1 = Team 1 answering
+2 = Team 2 answering
+3 = Team 1 wrong, Team 2 can steal
+4 = Team 2 wrong, Team 1 can steal
+*/
+
+let currentTeam=0;
+
+let answered=false;
+
+let answerAttempts=0;
+
+
+/* =========================================================
+   SERIAL
+========================================================= */
+
+let port=null;
+let reader=null;
+let keepReading=false;
+
+
+/* =========================================================
+   SECOND SCREEN
+========================================================= */
+
+const screenChannel=
+    new BroadcastChannel("team-quiz-screen");
+
+function sendScreenState(){
+
+    screenChannel.postMessage({
+
+        type:"STATE",
+
+        question:
+            questions[currentQuestion]||null,
+
+        currentQuestion,
+
+        total:
+            questions.length,
+
+        currentTeam,
+
+        scoreTeam1,
+        scoreTeam2,
+
+        answered,
+
+        timerSeconds:
+            timerSeconds||0,
+
+        timerMode:
+            timerMode||""
+    });
+}
+
+
+const secondScreenBtn=
+    document.getElementById("secondScreenBtn");
+
+secondScreenBtn.onclick=function(){
+
+    const second=
+        window.open(
+            "second-screen.html",
+            "TeamQuizSecondScreen",
+            "width=1280,height=720,resizable=yes"
+        );
+
+    if(!second){
+
+        alert(
+            "Hindi nabuksan ang Second Screen.\n\n"+
+            "I-allow ang pop-ups para sa index.html."
+        );
+
+        return;
+    }
+
+    setTimeout(sendScreenState,500);
+};
+
+
+/* =========================================================
+   ELEMENTS
+========================================================= */
+
+const connectionStatus=
+    document.getElementById("connectionStatus");
+
+const connectBtn=
+    document.getElementById("connectBtn");
+
+const questionElement=
+    document.getElementById("question");
+
+const choicesElement=
+    document.getElementById("choices");
+
+const progressElement=
+    document.getElementById("progress");
+
+const messageElement=
+    document.getElementById("message");
+
+const score1Element=
+    document.getElementById("score1");
+
+const score2Element=
+    document.getElementById("score2");
+
+const team1Box=
+    document.getElementById("team1Box");
+
+const team2Box=
+    document.getElementById("team2Box");
+
+const buzz1=
+    document.getElementById("buzz1");
+
+const buzz2=
+    document.getElementById("buzz2");
+
+const timerElement=
+    document.getElementById("timer");
+
+
+/* =========================================================
+   CONNECT D1 MINI
+========================================================= */
+
+connectBtn.onclick=async function(){
+
+    await startInitialBGM();
+
+    if(!("serial" in navigator)){
+
+        alert(
+            "Web Serial ay hindi supported.\n\n"+
+            "Gamitin ang Google Chrome o Microsoft Edge."
+        );
+
+        return;
+    }
+
+    try{
+
+        port=
+            await navigator.serial.requestPort();
+
+        await port.open({
+            baudRate:115200
+        });
+
+        connectionStatus.innerText=
+            "D1 Mini: Connected";
+
+        connectionStatus.classList.add(
+            "connected"
+        );
+
+        connectBtn.innerText=
+            "✓ D1 MINI CONNECTED";
+
+        keepReading=true;
+
+        await startQuizBGM();
+
+        readSerial();
+
+    }catch(error){
+
+        console.error(error);
+
+        alert(
+            "Hindi nakakonekta ang D1 Mini."
+        );
+    }
+};
+
+
+/* =========================================================
+   READ SERIAL
+========================================================= */
+
+async function readSerial(){
+
+    const decoder=
+        new TextDecoderStream();
+
+    port.readable.pipeTo(
+        decoder.writable
+    );
+
+    reader=
+        decoder.readable.getReader();
+
+    let buffer="";
+
+    while(keepReading){
+
+        try{
+
+            const {
+                value,
+                done
+            }=
+                await reader.read();
+
+            if(done)break;
+
+            if(value){
+
+                buffer+=value;
+
+                const lines=
+                    buffer.split("\n");
+
+                buffer=lines.pop();
+
+                for(let line of lines){
+
+                    line=line.trim();
+
+                    if(line)
+                        handleControllerCommand(line);
+                }
+            }
+
+        }catch(error){
+
+            console.error(error);
+
+            break;
+        }
+    }
+}
+
+
+/* =========================================================
+   D1 COMMANDS
+========================================================= */
+
+function handleControllerCommand(command){
+
+    command=
+        command.trim().toUpperCase();
+
+    console.log(
+        "D1 MINI:",
+        command
+    );
+
+    if(command==="TEAM1")
+        teamBuzz(1);
+
+    else if(command==="TEAM2")
+        teamBuzz(2);
+
+    else if(command==="RESET")
+        nextQuestion();
+}
+
+
+/* =========================================================
+   START ANSWER AFTER BUZZ
+========================================================= */
+
+function startAnswerAfterBuzz(){
+
+    stopTimers();
+
+    document
+        .querySelectorAll(".choice")
+        .forEach(b=>{
+            b.disabled=false;
+        });
+
+    /*
+       FIRST BUZZ OR STEAL
+       = 10 SECONDS
+       + timer.mp3
+    */
+
+    startAnswerTimer();
+
+    sendScreenState();
+}
+
+
+/* =========================================================
+   TEAM BUZZ
+========================================================= */
+
+function teamBuzz(team){
+
+    if(answered)return;
+
+
+    /* FIRST BUZZ TEAM 1 */
+
+    if(currentTeam===0 && team===1){
+
+        currentTeam=1;
+
+        team1Box.classList.add(
+            "buzzer-winner"
+        );
+
+        team2Box.classList.add(
+            "hidden-team"
+        );
+
+        buzz1.innerText=
+            "🔵 TEAM 1 BUZZED!";
+
+        buzz2.innerText="";
+
+        messageElement.innerText=
+            "🔵 TEAM 1 WILL ANSWER!";
+
+        startAnswerAfterBuzz();
+
+        return;
+    }
+
+
+    /* FIRST BUZZ TEAM 2 */
+
+    if(currentTeam===0 && team===2){
+
+        currentTeam=2;
+
+        team2Box.classList.add(
+            "buzzer-winner"
+        );
+
+        team1Box.classList.add(
+            "hidden-team"
+        );
+
+        buzz2.innerText=
+            "🔴 TEAM 2 BUZZED!";
+
+        buzz1.innerText="";
+
+        messageElement.innerText=
+            "🔴 TEAM 2 WILL ANSWER!";
+
+        startAnswerAfterBuzz();
+
+        return;
+    }
+
+
+    /* TEAM 2 STEAL */
+
+    if(currentTeam===3 && team===2){
+
+        currentTeam=2;
+
+        team1Box.classList.add(
+            "hidden-team"
+        );
+
+        team2Box.classList.remove(
+            "hidden-team"
+        );
+
+        team2Box.classList.add(
+            "buzzer-winner"
+        );
+
+        buzz2.innerText=
+            "🔴 TEAM 2 STEAL!";
+
+        messageElement.innerText=
+            "🔴 TEAM 2 IS STEALING!";
+
+        startAnswerAfterBuzz();
+
+        return;
+    }
+
+
+    /* TEAM 1 STEAL */
+
+    if(currentTeam===4 && team===1){
+
+        currentTeam=1;
+
+        team2Box.classList.add(
+            "hidden-team"
+        );
+
+        team1Box.classList.remove(
+            "hidden-team"
+        );
+
+        team1Box.classList.add(
+            "buzzer-winner"
+        );
+
+        buzz1.innerText=
+            "🔵 TEAM 1 STEAL!";
+
+        messageElement.innerText=
+            "🔵 TEAM 1 IS STEALING!";
+
+        startAnswerAfterBuzz();
+    }
+}
+
+
+/* =========================================================
+   LOAD QUESTION
+========================================================= */
+
+function loadQuestion(){
+
+    if(currentQuestion>=questions.length){
+
+        finishQuiz();
+
+        return;
+    }
+
+    currentTeam=0;
+
+    answered=false;
+
+    answerAttempts=0;
+
+
+    team1Box.classList.remove(
+        "buzzer-winner",
+        "hidden-team"
+    );
+
+    team2Box.classList.remove(
+        "buzzer-winner",
+        "hidden-team"
+    );
+
+
+    buzz1.innerText="Ready";
+
+    buzz2.innerText="Ready";
+
+    messageElement.innerText=
+        "Waiting for a team to buzz...";
+
+
+    progressElement.innerText=
+        "Question "+
+        (currentQuestion+1)+
+        " / "+
+        questions.length;
+
+
+    const q=
+        questions[currentQuestion];
+
+    questionElement.innerText=
+        q.question;
+
+    choicesElement.innerHTML="";
+
+
+    const letters=[
+        "A",
+        "B",
+        "C",
+        "D"
+    ];
+
+
+    q.choices.forEach(
+        (choice,index)=>{
+
+            const button=
+                document.createElement(
+                    "button"
+                );
+
+            button.className="choice";
+
+            button.innerText=
+                letters[index]+
+                ". "+
+                choice;
+
+            button.disabled=true;
+
+            button.onclick=function(){
+
+                selectAnswer(
+                    index,
+                    button
+                );
+            };
+
+            choicesElement.appendChild(
+                button
+            );
+        }
+    );
+
+
+    stopTimers();
+
+    hideTimer();
+
+    sendScreenState();
+}
+
+
+/* =========================================================
+   TIMERS
+========================================================= */
+
+let buzzTimer=null;
+let answerTimer=null;
+
+let timerSeconds=0;
+let timerMode="";
+
+
+function stopTimers(){
+
+    if(buzzTimer){
+
+        clearInterval(
+            buzzTimer
+        );
+
+        buzzTimer=null;
+    }
+
+    if(answerTimer){
+
+        clearInterval(
+            answerTimer
+        );
+
+        answerTimer=null;
+    }
+}
+
+
+function stopTimerSound(){
+
+    timerSound.onended=null;
+
+    timerSound.pause();
+
+    timerSound.currentTime=0;
+}
+
+
+function showTimer(
+    seconds,
+    mode
+){
+
+    timerMode=mode;
+
+    timerSeconds=seconds;
+
+    timerElement.style.display=
+        "block";
+
+    timerElement.innerText=
+        seconds;
+
+    timerElement.style.borderColor=
+        mode==="buzz"
+            ? "#f1c40f"
+            : "#e67e22";
+
+    timerElement.style.color=
+        mode==="buzz"
+            ? "#f1c40f"
+            : "#e67e22";
+}
+
+
+function hideTimer(){
+
+    timerElement.style.display=
+        "none";
+}
+
+
+/* =========================================================
+   BUZZ TIMER
+   10 SECONDS AFTER SHIFT
+========================================================= */
+
+function startBuzzTimer(){
+
+    stopTimers();
+
+    stopTimerSound();
+
+    showTimer(
+        10,
+        "buzz"
+    );
+
+
+    buzzTimer=
+        setInterval(()=>{
+
+            timerSeconds--;
+
+            timerElement.innerText=
+                timerSeconds;
+
+            sendScreenState();
+
+
+            if(timerSeconds<=0){
+
+                clearInterval(
+                    buzzTimer
+                );
+
+                buzzTimer=null;
+
+                hideTimer();
+
+                messageElement.innerText=
+                    "⏱️ TIME UP — NO TEAM BUZZED!";
+
+
+                setTimeout(()=>{
+
+                    if(!answered)
+                        nextQuestion();
+
+                },700);
+            }
+
+        },1000);
+}
+
+
+/* =========================================================
+   ANSWER TIMER
+   10 SECONDS
+========================================================= */
+
+function startAnswerTimer(){
+
+    stopTimers();
+
+    stopTimerSound();
+
+    showTimer(
+        10,
+        "answer"
+    );
+
+
+    /*
+       timer.mp3 starts when
+       team buzzes
+    */
+
+    timerSound.currentTime=0;
+
+    timerSound
+        .play()
+        .catch(()=>{});
+
+
+    answerTimer=
+        setInterval(()=>{
+
+            timerSeconds--;
+
+            timerElement.innerText=
+                timerSeconds;
+
+            sendScreenState();
+
+
+            if(timerSeconds<=0){
+
+                clearInterval(
+                    answerTimer
+                );
+
+                answerTimer=null;
+
+                /*
+                   Do NOT immediately
+                   stop timer.mp3.
+                */
+
+                waitForTimerSoundThenTimeout();
+            }
+
+        },1000);
+}
+
+
+/* =========================================================
+   WAIT FOR TIMER SOUND
+========================================================= */
+
+function waitForTimerSoundThenTimeout(){
+
+    hideTimer();
+
+    if(answered)return;
+
+
+    if(
+        timerSound.ended ||
+        timerSound.paused
+    ){
+
+        handleAnswerTimeout();
+
+        return;
+    }
+
+
+    timerSound.onended=function(){
+
+        timerSound.onended=null;
+
+        if(!answered)
+            handleAnswerTimeout();
+    };
+}
+
+
+/* =========================================================
+   ANSWER TIMEOUT
+========================================================= */
+
+function handleAnswerTimeout(){
+
+    if(answered)return;
+
+
+    if(answerTimer){
+
+        clearInterval(
+            answerTimer
+        );
+
+        answerTimer=null;
+    }
+
+
+    document
+        .querySelectorAll(".choice")
+        .forEach(b=>{
+            b.disabled=true;
+        });
+
+
+    /*
+       mali.mp3 pagkatapos
+       maubos ang timer
+    */
+
+    timerSound.onended=()=>{
+
+        timerSound.onended=null;
+
+        timerSound.pause();
+
+        timerSound.currentTime=0;
+
+        wrongSound.currentTime=0;
+
+        wrongSound
+            .play()
+            .catch(()=>{});
+
+        answerAttempts++;
+
+
+        if(answerAttempts>=3){
+
+            revealCorrectAnswer();
+
+            return;
+        }
+
+
+        prepareNextAttempt();
+    };
+
+
+    if(
+        !timerSound.paused &&
+        isFinite(timerSound.duration) &&
+        timerSound.duration>0
+    )
+        return;
+
+
+    timerSound.onended();
+}
+
+
+/* =========================================================
+   SHIFT = START BUZZ TIMER
+========================================================= */
+
+function startQuizTimerWithShift(event){
+
+    if(event.key!=="Shift")
+        return;
+
+    if(answered)
+        return;
+
+    if(currentTeam!==0)
+        return;
+
+    if(buzzTimer||answerTimer)
+        return;
+
+
+    startBuzzTimer();
+
+    messageElement.innerText=
+        "⏱️ 10 SECONDS — BUZZ NOW!";
+
+    sendScreenState();
+}
+
+window.addEventListener(
+    "keydown",
+    startQuizTimerWithShift
+);
+
+
+/* =========================================================
+   REVEAL CORRECT ANSWER
+========================================================= */
+
+function revealCorrectAnswer(){
+
+    const q=
+        questions[currentQuestion];
+
+    const buttons=
+        document.querySelectorAll(
+            ".choice"
+        );
+
+
+    buttons.forEach((b,i)=>{
+
+        b.disabled=true;
+
+        if(i===q.answer){
+
+            b.classList.add(
+                "correct"
+            );
+        }
+    });
+
+
+    answered=true;
+
+    stopTimers();
+
+    hideTimer();
+
+
+    messageElement.innerText=
+        "❌ 3 ATTEMPTS USED — CORRECT ANSWER IS "+
+        ["A","B","C","D"][q.answer]+
+        ".";
+
+
+    sendScreenState();
+}
+
+
+/* =========================================================
+   NEXT ATTEMPT / STEAL
+========================================================= */
+
+function prepareNextAttempt(){
+
+    if(answerAttempts>=3){
+
+        revealCorrectAnswer();
+
+        return;
+    }
+
+
+    if(
+        currentTeam===1 ||
+        currentTeam===4
+    ){
+
+        currentTeam=3;
+
+
+        team1Box.classList.add(
+            "hidden-team"
+        );
+
+        team2Box.classList.remove(
+            "hidden-team"
+        );
+
+        team2Box.classList.add(
+            "buzzer-winner"
+        );
+
+
+        buzz1.innerText=
+            "❌ WRONG";
+
+        buzz2.innerText=
+            "🔴 NEXT ATTEMPT";
+
+
+        messageElement.innerText=
+            "❌ TEAM 1 WRONG — TEAM 2 ATTEMPT "+
+            answerAttempts+
+            "/3";
+
+    }else{
+
+        currentTeam=4;
+
+
+        team2Box.classList.add(
+            "hidden-team"
+        );
+
+        team1Box.classList.remove(
+            "hidden-team"
+        );
+
+        team1Box.classList.add(
+            "buzzer-winner"
+        );
+
+
+        buzz2.innerText=
+            "❌ WRONG";
+
+        buzz1.innerText=
+            "🔵 NEXT ATTEMPT";
+
+
+        messageElement.innerText=
+            "❌ TEAM 2 WRONG — TEAM 1 ATTEMPT "+
+            answerAttempts+
+            "/3";
+    }
+
+
+    /*
+       IMPORTANT:
+
+       Kapag mali ang sagot,
+       HINTO ang timer.mp3.
+
+       Hindi pa agad magsisimula
+       ang bagong timer.
+
+       Mag-start lang ulit kapag
+       pinindot ang buzzer ng
+       kabilang team.
+    */
+
+    stopTimers();
+
+    hideTimer();
+
+    sendScreenState();
+}
+
+
+/* =========================================================
+   ANSWER
+========================================================= */
+
+function selectAnswer(
+    index,
+    button
+){
+
+    if(answered)
+        return;
+
+    if(currentTeam===0)
+        return;
+
+
+    const q=
+        questions[currentQuestion];
+
+    const buttons=
+        document.querySelectorAll(
+            ".choice"
+        );
+
+
+    /* =====================================================
+       CORRECT
+    ===================================================== */
+
+    if(index===q.answer){
+
+        answered=true;
+
+        stopTimers();
+
+        stopTimerSound();
+
+
+        button.classList.add(
+            "correct"
+        );
+
+
+        buttons.forEach(b=>{
+            b.disabled=true;
+        });
+
+
+        correctSound.currentTime=0;
+
+        correctSound
+            .play()
+            .catch(()=>{});
+
+
+        /*
+           RANDOM BGM1-1 TO BGM1-4
+        */
+
+        playCorrectBGM();
+
+
+        if(
+            currentTeam===1 ||
+            currentTeam===4
+        ){
+
+            scoreTeam1++;
+
+            score1Element.innerText=
+                scoreTeam1;
+
+            messageElement.innerText=
+                "✅ TEAM 1 CORRECT! +1";
+
+        }else{
+
+            scoreTeam2++;
+
+            score2Element.innerText=
+                scoreTeam2;
+
+            messageElement.innerText=
+                "✅ TEAM 2 CORRECT! +1";
+        }
+
+
+        sendScreenState();
+
+        return;
+    }
+
+
+    /* =====================================================
+       WRONG ANSWER
+    ===================================================== */
+
+    /*
+       HINTO AGAD:
+       - countdown
+       - timer.mp3
+
+       THEN:
+       - mali.mp3
+
+       THEN:
+       - steal opportunity
+    */
+
+    stopTimers();
+
+    stopTimerSound();
+
+
+    answerAttempts++;
+
+
+    button.classList.add(
+        "wrong"
+    );
+
+    button.disabled=true;
+
+
+    wrongSound.currentTime=0;
+
+    wrongSound
+        .play()
+        .catch(()=>{});
+
+
+    if(answerAttempts>=3){
+
+        revealCorrectAnswer();
+
+        return;
+    }
+
+
+    /*
+       Lumipat sa kabilang team.
+
+       Hindi muna sisimulan
+       ang timer.
+
+       Kapag nag-buzzer sila,
+       doon magsisimula ulit
+       ang 10 seconds + timer.mp3.
+    */
+
+    prepareNextAttempt();
+}
+
+
+/* =========================================================
+   Z X C V = A B C D
+========================================================= */
+
+document.addEventListener(
+    "keydown",
+    function(event){
+
+        if(
+            event.target.tagName==="INPUT" ||
+            event.target.tagName==="TEXTAREA"
+        )
+            return;
+
+
+        if(currentTeam===0)
+            return;
+
+        if(answered)
+            return;
+
+
+        const key=
+            event.key.toLowerCase();
+
+
+        const keyMap={
+            z:0,
+            x:1,
+            c:2,
+            v:3
+        };
+
+
+        if(!(key in keyMap))
+            return;
+
+
+        const choiceIndex=
+            keyMap[key];
+
+
+        const buttons=
+            document.querySelectorAll(
+                ".choice"
+            );
+
+
+        if(
+            !buttons[choiceIndex] ||
+            buttons[choiceIndex].disabled
+        )
+            return;
+
+
+        selectAnswer(
+            choiceIndex,
+            buttons[choiceIndex]
+        );
+    }
+);
+
+
+/* =========================================================
+   SPACEBAR = NEXT QUESTION
+========================================================= */
+
+document.addEventListener(
+    "keydown",
+    async function(event){
+
+        if(event.code!=="Space")
+            return;
+
+
+        event.preventDefault();
+
+
+        stopTimers();
+
+        stopTimerSound();
+
+
+        stopAudio(bgm1);
+
+        bgm1Variants.forEach(audio=>{
+            stopAudio(audio);
+        });
+
+
+        await playAudio(bgm2);
+
+        await sendResetToD1();
+
+        nextQuestion();
+    }
+);
+
+
+/* =========================================================
+   SEND RESET TO D1 MINI
+========================================================= */
+
+async function sendResetToD1(){
+
+    if(!port || !port.writable){
+
+        console.log(
+            "D1 Mini not connected."
+        );
+
+        return;
+    }
+
+
+    try{
+
+        const writer=
+            port.writable.getWriter();
+
+        const encoder=
+            new TextEncoder();
+
+
+        await writer.write(
+            encoder.encode(
+                "RESET\n"
+            )
+        );
+
+
+        writer.releaseLock();
+
+
+        console.log(
+            "RESET sent to D1 Mini"
+        );
+
+    }catch(error){
+
+        console.error(
+            "RESET error:",
+            error
+        );
+    }
+}
+
+
+/* =========================================================
+   NEXT QUESTION
+========================================================= */
+
+function nextQuestion(){
+
+    stopTimers();
+
+    stopTimerSound();
+
+    hideTimer();
+
+
+    if(
+        currentQuestion>=
+        questions.length
+    )
+        return;
+
+
+    currentQuestion++;
+
+
+    if(
+        currentQuestion>=
+        questions.length
+    ){
+
+        finishQuiz();
+
+        return;
+    }
+
+
+    loadQuestion();
+
+    sendScreenState();
+}
+
+
+/* =========================================================
+   FINISH QUIZ
+========================================================= */
+
+function finishQuiz(){
+
+    stopAudio(bgm);
+
+    stopAudio(bgm1);
+
+    stopAudio(bgm2);
+
+    stopAudio(bgm3);
+
+
+    /* STOP ALL RANDOM CORRECT BGMs */
+
+    bgm1Variants.forEach(audio=>{
+        stopAudio(audio);
+    });
+
+
+    stopTimers();
+
+    stopTimerSound();
+
+    hideTimer();
+
+
+    questionElement.innerText="";
+
+    choicesElement.innerHTML="";
+
+    progressElement.innerText="";
+
+    messageElement.innerText=
+        "🏆 QUIZ FINISHED!";
+
+
+    team1Box.style.display=
+        "none";
+
+    team2Box.style.display=
+        "none";
+
+    connectBtn.style.display=
+        "none";
+
+
+    sendScreenState();
+}
+
+
+/* =========================================================
+   INITIALIZE
+========================================================= */
+
+createRandomQuiz();
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>

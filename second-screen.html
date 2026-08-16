@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1.0">
+
+<title>Team Quiz - Second Screen</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+html,body{
+
+    margin:0;
+
+    width:100%;
+
+    height:100%;
+
+    overflow:hidden;
+
+    font-family:Arial,sans-serif;
+
+    background:#101010;
+
+    color:white;
+}
+
+
+.screen{
+
+    width:100%;
+
+    height:100vh;
+
+    position:relative;
+
+    padding:20px;
+}
+
+
+/* =========================================================
+   SCORES
+========================================================= */
+
+.score-left,
+.score-right{
+
+    position:absolute;
+
+    top:25px;
+
+    width:230px;
+
+    padding:18px;
+
+    border-radius:18px;
+
+    text-align:center;
+
+    background:#202020;
+
+    z-index:10;
+}
+
+
+.score-left{
+
+    left:25px;
+
+    border:4px solid #3498db;
+}
+
+
+.score-right{
+
+    right:25px;
+
+    border:4px solid #e74c3c;
+}
+
+
+.score-name{
+
+    font-size:25px;
+
+    font-weight:bold;
+}
+
+
+.score-number{
+
+    font-size:65px;
+
+    font-weight:bold;
+
+    line-height:1;
+
+    margin-top:8px;
+}
+
+
+/* =========================================================
+   CENTER TEAM
+========================================================= */
+
+.center-team{
+
+    position:absolute;
+
+    top:30px;
+
+    left:50%;
+
+    transform:translateX(-50%);
+
+    min-width:360px;
+
+    padding:15px 30px;
+
+    border-radius:20px;
+
+    text-align:center;
+
+    background:#202020;
+
+    display:none;
+
+    z-index:20;
+}
+
+
+.center-team.team1{
+
+    border:5px solid #3498db;
+}
+
+
+.center-team.team2{
+
+    border:5px solid #e74c3c;
+}
+
+
+.center-team.blink{
+
+    display:block;
+
+    animation:centerBlink .7s infinite;
+}
+
+
+@keyframes centerBlink{
+
+    0%,100%{
+
+        transform:
+            translateX(-50%)
+            scale(1);
+
+        box-shadow:
+            0 0 5px transparent;
+    }
+
+    50%{
+
+        transform:
+            translateX(-50%)
+            scale(1.08);
+
+        box-shadow:
+            0 0 20px currentColor,
+            0 0 50px currentColor,
+            0 0 90px currentColor;
+
+        border-color:white;
+    }
+}
+
+
+.center-team-name{
+
+    font-size:38px;
+
+    font-weight:bold;
+}
+
+
+.center-team-status{
+
+    margin-top:5px;
+
+    font-size:22px;
+
+    font-weight:bold;
+}
+
+
+/* =========================================================
+   CHOICES
+========================================================= */
+
+.main{
+
+    width:100%;
+
+    height:100%;
+
+    display:flex;
+
+    flex-direction:column;
+
+    justify-content:center;
+
+    align-items:center;
+
+    padding-top:70px;
+}
+
+
+.choices{
+
+    width:min(1000px,80%);
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:25px;
+}
+
+
+.choice{
+
+    min-height:130px;
+
+    padding:25px;
+
+    border-radius:18px;
+
+    background:#292929;
+
+    border:4px solid #555;
+
+    display:flex;
+
+    align-items:center;
+
+    text-align:left;
+
+    font-size:30px;
+
+    font-weight:bold;
+
+    opacity:0;
+
+    visibility:hidden;
+
+    transform:scale(.85);
+
+    transition:
+        opacity .25s ease,
+        transform .25s ease,
+        background .25s ease,
+        border-color .25s ease;
+}
+
+
+.choice.visible{
+
+    opacity:1;
+
+    visibility:visible;
+
+    transform:scale(1);
+}
+
+
+/* =========================================================
+   CORRECT / WRONG
+========================================================= */
+
+.choice.correct{
+
+    background:#20a35a !important;
+
+    border-color:#20a35a !important;
+
+    color:white;
+}
+
+
+.choice.wrong{
+
+    background:#e74c3c !important;
+
+    border-color:#e74c3c !important;
+
+    color:white;
+}
+
+
+/* =========================================================
+   TIMER
+========================================================= */
+
+#timer{
+
+    display:none;
+
+    margin-top:25px;
+
+    min-width:130px;
+
+    padding:10px 25px;
+
+    border-radius:16px;
+
+    border:4px solid #f1c40f;
+
+    background:#151515;
+
+    color:#f1c40f;
+
+    text-align:center;
+
+    font-size:55px;
+
+    font-weight:bold;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media(max-width:900px){
+
+    .score-left,
+    .score-right{
+
+        width:170px;
+
+        padding:12px;
+    }
+
+    .score-name{
+
+        font-size:20px;
+    }
+
+    .score-number{
+
+        font-size:45px;
+    }
+
+    .center-team{
+
+        min-width:280px;
+    }
+
+    .center-team-name{
+
+        font-size:30px;
+    }
+
+    .choices{
+
+        width:90%;
+
+        gap:15px;
+    }
+
+    .choice{
+
+        min-height:100px;
+
+        font-size:23px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="screen">
+
+
+<!-- TEAM 1 SCORE -->
+
+<div class="score-left">
+
+    <div class="score-name">
+        🔵 TEAM 1 SCORE
+    </div>
+
+    <div id="score1"
+         class="score-number">
+        0
+    </div>
+
+</div>
+
+
+<!-- TEAM 2 SCORE -->
+
+<div class="score-right">
+
+    <div class="score-name">
+        🔴 TEAM 2 SCORE
+    </div>
+
+    <div id="score2"
+         class="score-number">
+        0
+    </div>
+
+</div>
+
+
+<!-- TEAM 1 CENTER -->
+
+<div id="centerTeam1"
+     class="center-team team1">
+
+    <div class="center-team-name">
+        🔵 TEAM 1
+    </div>
+
+    <div id="centerStatus1"
+         class="center-team-status">
+        BUZZED!
+    </div>
+
+</div>
+
+
+<!-- TEAM 2 CENTER -->
+
+<div id="centerTeam2"
+     class="center-team team2">
+
+    <div class="center-team-name">
+        🔴 TEAM 2
+    </div>
+
+    <div id="centerStatus2"
+         class="center-team-status">
+        BUZZED!
+    </div>
+
+</div>
+
+
+<div class="main">
+
+    <div id="choices"
+         class="choices">
+
+        <div id="choice0"
+             class="choice">
+        </div>
+
+        <div id="choice1"
+             class="choice">
+        </div>
+
+        <div id="choice2"
+             class="choice">
+        </div>
+
+        <div id="choice3"
+             class="choice">
+        </div>
+
+    </div>
+
+
+    <div id="timer">
+        10
+    </div>
+
+</div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   CHANNEL
+========================================================= */
+
+const screenChannel=
+    new BroadcastChannel(
+        "team-quiz-screen"
+    );
+
+
+/* =========================================================
+   ELEMENTS
+========================================================= */
+
+const score1=
+    document.getElementById("score1");
+
+const score2=
+    document.getElementById("score2");
+
+
+const centerTeam1=
+    document.getElementById(
+        "centerTeam1"
+    );
+
+const centerTeam2=
+    document.getElementById(
+        "centerTeam2"
+    );
+
+
+const centerStatus1=
+    document.getElementById(
+        "centerStatus1"
+    );
+
+const centerStatus2=
+    document.getElementById(
+        "centerStatus2"
+    );
+
+
+const timer=
+    document.getElementById("timer");
+
+
+const choiceElements=[
+
+    document.getElementById("choice0"),
+
+    document.getElementById("choice1"),
+
+    document.getElementById("choice2"),
+
+    document.getElementById("choice3")
+
+];
+
+
+const letters=[
+    "A",
+    "B",
+    "C",
+    "D"
+];
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
+function resetChoices(){
+
+    choiceElements.forEach(element=>{
+
+        element.className="choice";
+
+        element.innerText="";
+
+    });
+}
+
+
+/* =========================================================
+   UPDATE CHOICES
+========================================================= */
+
+function updateChoices(
+    question,
+    revealedChoices,
+    selectedAnswer,
+    answerResult
+){
+
+    if(!question){
+
+        resetChoices();
+
+        return;
+    }
+
+
+    question.choices.forEach(
+        (choice,index)=>{
+
+            const element=
+                choiceElements[index];
+
+
+            element.innerText=
+                letters[index]+
+                ". "+
+                choice;
+
+
+            element.className="choice";
+
+
+            /*
+               ENTER reveals choices one
+               at a time.
+            */
+
+            if(index<revealedChoices){
+
+                element.classList.add(
+                    "visible"
+                );
+            }
+
+
+            /*
+               Correct answer becomes GREEN.
+            */
+
+            if(
+                answerResult==="correct" &&
+                selectedAnswer===index
+            ){
+
+                element.classList.add(
+                    "correct"
+                );
+            }
+
+
+            /*
+               Wrong selected answer becomes RED.
+            */
+
+            if(
+                answerResult==="wrong" &&
+                selectedAnswer===index
+            ){
+
+                element.classList.add(
+                    "wrong"
+                );
+            }
+        }
+    );
+}
+
+
+/* =========================================================
+   TIMER
+========================================================= */
+
+function updateTimer(
+    seconds,
+    mode
+){
+
+    if(
+        !mode ||
+        seconds<=0
+    ){
+
+        timer.style.display="none";
+
+        return;
+    }
+
+
+    timer.style.display="block";
+
+    timer.innerText=seconds;
+
+
+    if(mode==="buzz"){
+
+        timer.style.color="#f1c40f";
+
+        timer.style.borderColor="#f1c40f";
+
+    }else{
+
+        timer.style.color="#e67e22";
+
+        timer.style.borderColor="#e67e22";
+    }
+}
+
+
+/* =========================================================
+   CENTER TEAM
+========================================================= */
+
+function updateCenterTeam(
+    currentTeam,
+    answered
+){
+
+    centerTeam1.classList.remove(
+        "blink"
+    );
+
+    centerTeam2.classList.remove(
+        "blink"
+    );
+
+
+    if(answered)
+        return;
+
+
+    if(
+        currentTeam===1 ||
+        currentTeam===4
+    ){
+
+        centerTeam1.classList.add(
+            "blink"
+        );
+
+
+        centerStatus1.innerText=
+            currentTeam===4
+                ? "STEAL!"
+                : "BUZZED!";
+    }
+
+
+    else if(
+        currentTeam===2 ||
+        currentTeam===3
+    ){
+
+        centerTeam2.classList.add(
+            "blink"
+        );
+
+
+        centerStatus2.innerText=
+            currentTeam===3
+                ? "STEAL!"
+                : "BUZZED!";
+    }
+}
+
+
+/* =========================================================
+   RECEIVE STATE
+========================================================= */
+
+screenChannel.onmessage=function(event){
+
+    const data=event.data;
+
+
+    if(!data)
+        return;
+
+
+    if(data.type!=="STATE")
+        return;
+
+
+    /*
+       SCORE
+    */
+
+    score1.innerText=
+        data.scoreTeam1 ?? 0;
+
+    score2.innerText=
+        data.scoreTeam2 ?? 0;
+
+
+    /*
+       CHOICES
+    */
+
+    updateChoices(
+
+        data.question,
+
+        data.revealedChoices || 0,
+
+        typeof data.selectedAnswer==="number"
+            ? data.selectedAnswer
+            : -1,
+
+        data.answerResult || ""
+
+    );
+
+
+    /*
+       TIMER
+    */
+
+    updateTimer(
+
+        data.timerSeconds || 0,
+
+        data.timerMode || ""
+
+    );
+
+
+    /*
+       CENTER TEAM
+    */
+
+    updateCenterTeam(
+
+        data.currentTeam,
+
+        data.answered
+
+    );
+
+};
+
+
+/* =========================================================
+   REQUEST STATE
+========================================================= */
+
+screenChannel.postMessage({
+
+    type:"REQUEST_STATE"
+
+});
+
+</script>
+
+</body>
+
+</html>
